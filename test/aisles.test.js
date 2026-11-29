@@ -7,7 +7,7 @@ test('everyday items land in the aisle a shopper expects', () => {
   const expect = {
     produce: ['Äpfel', 'Rote Bete', 'Chicorée', 'Weißkohl', 'Zuckerschoten', 'Gurke', 'Zuckermais'],
     dairy: ['Eier', 'Eier Freiland', 'Ei', 'Rührei', 'Hafer Barista', 'Haferdrink', 'H-Milch', 'Mandelmilch'],
-    chilled: ['Tofu', 'Milch', 'Frischkäse', 'Butter', 'Nachtisch', 'Joghurt', 'Hackfleisch', 'Räucherlachs', 'Bratwurst', 'Hühnerbrust'],
+    chilled: ['Tofu', 'Milch', 'Frischkäse', 'Butter', 'Nachtisch', 'Joghurt', 'Hackfleisch', 'Räucherlachs', 'Bratwurst', 'Hühnerbrust', 'Flammkuchenteig'],
     bakery: ['Brötchen', 'Vollkornbrot', 'Käsekuchen', 'Laugenbrezel'],
     frozen: ['Tiefkühlpizza', 'Pommes', 'Eis', 'Beeren TK', 'Erbsen TK', 'Erbsen tk', 'Spinat Tiefkühl', 'Tiefkühlerbsen'],
     spreads: ['Bionella', 'Zwergenwiese', 'Erdnussmuß', 'Honig', 'Marmelade', 'Harissa', 'Tahin', 'Tahini', 'Mandelmuss', 'Erdnusscreme'],
