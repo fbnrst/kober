@@ -14,7 +14,7 @@ test('everyday items land in the aisle a shopper expects', () => {
     cereal: ['Müsli', 'Haferflocken', 'Cornflakes', 'Granola'],
     baking: ['Mehl', 'Zucker', 'Dattelsüße', 'Backpulver', 'Puddingpulver'],
     pasta: ['Nudeln', 'Reis', 'Couscous'],
-    canned: ['Tomaten Dose', 'Gurken Glas', 'Gemüsebrühe', 'Apfelmus', 'Gemüsesuppe', 'Sonnenblumenöl', 'Balsamico', 'Olivenöl', 'Zwergensauce', 'Hot Sauce', 'Kichererbsen', 'Bohnen', 'Weiße Bohnen', 'Kidneybohnen', 'Mais'],
+    canned: ['Tomaten Dose', 'Gurken Glas', 'Gemüsebrühe', 'Apfelmus', 'Gemüsesuppe', 'Sonnenblumenöl', 'Balsamico', 'Olivenöl', 'Zwergensauce', 'Hot Sauce', 'Kichererbsen', 'Bohnen', 'Weiße Bohnen', 'Kidneybohnen', 'Mais', 'Sojaschnetzel', 'Tütensuppe'],
     spices: ['Paprikapulver', 'Kurkuma', 'Salz', 'Zimt', 'Schwarzkümmel', 'Kümmel'],
     coffee: ['Kaffee', 'Kaffeebohnen', 'Kräutertee'],
     snacks: ['Paranusskerne', 'Datteln', 'Mandeln', 'Schokolade', 'Rosinen'],
