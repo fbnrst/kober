@@ -3,7 +3,7 @@
 // An item that matches nothing is "other" (shown last): a wrong group costs more than none, so there is no guessing.
 
 // Default walking order of the groups; "other" always comes last
-export const AISLES = ['bakery', 'produce', 'dairy', 'spreads', 'cereal', 'baking', 'pasta', 'canned', 'spices', 'coffee', 'snacks', 'drinks', 'household', 'chilled', 'frozen'];
+export const AISLES = ['bakery', 'produce', 'dairy', 'spreads', 'cereal', 'baking', 'pasta', 'meals', 'canned', 'spices', 'coffee', 'snacks', 'drinks', 'household', 'chilled', 'frozen'];
 export const OTHER = 'other';
 // Chilled and frozen goods are fetched last (they stay cold), so they sit below even "other"
 export const ORDER = [...AISLES.filter(a => a !== 'chilled' && a !== 'frozen'), OTHER, 'chilled', 'frozen'];
@@ -19,7 +19,8 @@ const WORDS = {
   cereal: 'haferflocken,flocken,muesli,cornflakes,granola,porridge,cerealien',
   baking: 'mehl,zucker,backpulver,natron,hefe,vanille,gelatine,sahnesteif,puddingpulver,guss,raspel,staerke,suessstoff,dattelsuesse,paniermehl',
   pasta: 'nudel,spaghetti,penne,spiralen,reis,couscous,bulgur,hirse,linse,quinoa,griess,polenta,gerste,dinkel,tortellini,gnocchi,lasagne,raviol',
-  canned: 'sojaschnetzel,fertiggericht,kichererbse,kichererbsen,bohnen,mais,dosen,konserve,suppe,mus,oel,essig,balsamico,sojasauce,ketchup,mayonnaise,senf,bruehe,tomatenmark,kokosmilch,hummus,pesto,oliven,kartoffelpueree,sauerkraut,passierte,sosse,sauce,zwergensauce',
+  meals: 'sojaschnetzel,fertiggericht,tuetensuppe,suppe,instant',
+  canned: 'kichererbse,kichererbsen,bohnen,mais,dosen,konserve,mus,oel,essig,balsamico,sojasauce,ketchup,mayonnaise,senf,bruehe,tomatenmark,kokosmilch,hummus,pesto,oliven,kartoffelpueree,sauerkraut,passierte,sosse,sauce,zwergensauce',
   spices: 'salz,kuemmel,pfeffer,zimt,curry,kurkuma,muskat,gewuerz,pulver,lorbeer,nelke,wacholder,hefeflocken',
   coffee: 'tee,kaffee,kaffeebohnen,espresso,kakao',
   snacks: 'nuss,nuesse,mandel,cashew,erdnuss,sonnenblumenkerne,kuerbiskerne,leinsamen,chiasamen,sesam,pinienkern,pistazie,studentenfutter,rosinen,datteln,trockenfruechte,trockenobst,cranberr,schokolade,gummibaer,chips,salzstangen,riegel,popcorn,bonbon,lakritz,marzipan,nougat,cracker,reiswaffel,keks',
