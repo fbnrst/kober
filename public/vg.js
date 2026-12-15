@@ -169,7 +169,7 @@ export const SYNONYM_GROUPS = [
   ['mandel', 'mandeln', 'mandelkerne'], ['haselnuss', 'haselnüsse', 'haselnusskerne'], ['walnuss', 'walnüsse', 'walnusskerne'],
   ['erdnuss', 'erdnüsse', 'erdnusskerne', 'peanuts'], ['cashew', 'cashews', 'cashewkerne', 'cashewnüsse', 'cashewnuss'],
   ['pistazie', 'pistazien', 'pistazienkerne'], ['paranuss', 'paranüsse', 'paranusskerne'], ['pekannuss', 'pekannüsse', 'pekannusskerne', 'pecannuss'],
-  ['müsli', 'muesli', 'müslis'],
+  ['müsli', 'muesli', 'müslis'], ['ei', 'eier'],
   ['pfirsich', 'pfirsiche', 'weinbergpfirsich', 'weinbergpfirsiche'], ['nektarine', 'nektarinen', 'weinbergnektarine'], ['erdbeere', 'erdbeeren', 'walderdbeere', 'walderdbeeren'],
   ['dattel', 'datteln', 'zweigdatteln', 'medjooldatteln'], ['feige', 'feigen', 'bergfeigen'], ['spinat', 'babyspinat'], ['mangold', 'schnittmangold'],
   ['rettich', 'rettiche', 'japanrettich', 'schwarzrettich', 'winterrettich'], ['linse', 'linsen', 'berglinsen', 'tellerlinsen', 'belugalinsen'],
@@ -203,7 +203,8 @@ export const similarNames = (a, b) => nameSimilarity(a, b) >= SIMILAR_ENOUGH;
 // SCANNED title, equal or a listed synonym (Tomate ~ Tomaten); no prefix or similarity matching, so Apfel vs Apfelsaft and
 // Tomatenmark vs Tomaten are unrelated. Returns 'same' (the same words), 'covers' (the scan adds words: Kurkuma -> Kurkuma gemahlen)
 // or null. Generic words (Bio, colours) are ignored and so are words under three letters.
-const relWords = s => normName(s).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !GENERIC.has(w) && !/^\d+$/.test(w));
+// A listed synonym may be shorter ("Ei" ~ "Eier").
+const relWords = s => normName(s).split(/[^a-z0-9]+/).filter(w => (w.length >= 3 || SYNONYM_OF.has(w)) && !GENERIC.has(w) && !/^\d+$/.test(w));
 export function nameRelation(listed, scanned) {
   const l = relWords(listed), sc = relWords(scanned);
   if (!l.length || !sc.length) return null;

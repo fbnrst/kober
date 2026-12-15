@@ -322,6 +322,13 @@ test('findNameMatch: the scan replaces a plainer listed name, oldest first', () 
   assert.ok(ask('Gala Apfel', 'Apfel Gala bio'));
 });
 
+test('findNameMatch: Ei and Eier both match a scanned egg product', () => {
+  const ask = (listed, scanned) => !!findNameMatch({ x: { id: 'x', title: listed } }, scanned);
+  assert.ok(ask('Eier', 'Lohse Eier Größe M'));
+  assert.ok(ask('Ei', 'Lohse Eier Größe M'));
+  assert.ok(!ask('Ei', 'Eiernudeln'));
+});
+
 test('findNameMatch is directed and strict', () => {
   const ask = (listed, scanned) => !!findNameMatch({ x: { id: 'x', title: listed } }, scanned);
   assert.ok(!ask('Tomatenmark', 'Tomaten'));
