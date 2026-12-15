@@ -262,21 +262,31 @@ export function checkerEmoji(key) {
   return i > 0 && i <= 8 ? key.slice(0, i) : '';
 }
 
-export function nextLinger(since, prevItems, items, now, grace = GRACE_MS) {
-  const out = new Map();
+// A burst of checks must not go on for ever: every new check restarts the wait of the rows already waiting, but only while the
+// first of them is younger than MAX_WAIT_MS; after that the rows drop into the basket at their own time.
+export const MAX_WAIT_MS = 12000;
+export function nextLinger(since, prevItems, items, now, grace = GRACE_MS, maxWait = MAX_WAIT_MS) {
+  const out = new Map(), born = new Map(); // born: when each row was first checked (kept on the result for the next call)
   let fresh = false;
   for (const i of Object.values(items || {})) {
     if (!i.checked) continue;
     const t0 = since && since.get(i.id);
-    if (t0 !== undefined) { if (now - t0 < grace) out.set(i.id, t0); continue; }
+    if (t0 !== undefined) {
+      if (now - t0 < grace) { out.set(i.id, t0); born.set(i.id, (since.born && since.born.get(i.id)) ?? t0); }
+      continue;
+    }
     const was = prevItems && prevItems[i.id];
-    if (was && !was.checked) { out.set(i.id, now); fresh = true; } // seen turning checked just now
+    if (was && !was.checked) { out.set(i.id, now); born.set(i.id, now); fresh = true; } // seen turning checked just now
   }
   // Settle after a quiet moment (as with debounced list updates): while checking goes on, every new check restarts the wait of
   // the rows already waiting, so nothing moves under the finger; they all drop into the basket together.
-  if (fresh) for (const id of out.keys()) out.set(id, now);
+  if (fresh) for (const id of out.keys()) if (now - born.get(id) < maxWait) out.set(id, now);
+  out.born = born;
   return out;
 }
+// The checkout tab has one burst timer: the delay to (re)start it after a tick, or null when the burst is old enough that the
+// timer already running must fire as it is. `burstStart` is the time of the first tick of the burst.
+export const settleDelay = (burstStart, now, grace = GRACE_MS, maxWait = MAX_WAIT_MS) => now - burstStart < maxWait ? grace : null;
 
 // An open item without a VG number or barcode that the scanned product replaces: all words of the item's name are in the product's
 // title (`nameRelation` in vg.js, directed: "Kurkuma" is replaced by "Kurkuma gemahlen", not the other way round). Oldest first.

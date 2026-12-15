@@ -75,3 +75,25 @@ export async function copyText(el, text, copied = 'codeCopied', selected = 'code
   try { await navigator.clipboard.writeText(text); toast(t(copied)); }
   catch (e) { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast(t(selected)); }
 }
+
+// Rows that settle into a new place glide there instead of jumping (FLIP): `captureRows` notes where every row is before the
+// change, `playRows` runs after it and slides each row that moved from its old place. Rows are found by their item key.
+const ROW_KEY = '[data-del], [data-checkout]';
+const rowKey = el => { const k = el.matches(ROW_KEY) ? el : el.querySelector(ROW_KEY); return k ? (k.dataset.del || k.dataset.checkout) : null; };
+export function captureRows(root = document) {
+  const map = new Map();
+  for (const el of root.querySelectorAll('#items .item, #doneItems .item, #checkout .kr')) {
+    const k = rowKey(el);
+    if (k !== null) map.set(k, el.getBoundingClientRect().top);
+  }
+  return map;
+}
+export function playRows(before, root = document) {
+  if (!before || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  for (const el of root.querySelectorAll('#items .item, #doneItems .item, #checkout .kr')) {
+    const k = rowKey(el), was = before.get(k);
+    if (was === undefined || typeof el.animate !== 'function') continue;
+    const dy = was - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+  }
+}

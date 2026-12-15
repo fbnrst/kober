@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isIosLike, isStandalone, shouldShowBrowserHint, shouldShowInstallHint, shouldShowAndroidInstall, isAndroid, sanitizeHintSeen, addHintSeen, tooLongNumber, resetPlan, packTicks, sanitizeTicks, pruneTicks, createVgLoader, uploadLocalList, checkoutSections, rankPlaces, computeBadges, classifyScan, findNameMatch, isTap, reuseRows, nextLinger, checkerEmoji, GRACE_MS, TICK_TTL, TICK_MAX } from '../public/flows.js';
+import { isIosLike, isStandalone, shouldShowBrowserHint, shouldShowInstallHint, shouldShowAndroidInstall, isAndroid, sanitizeHintSeen, addHintSeen, tooLongNumber, resetPlan, packTicks, sanitizeTicks, pruneTicks, createVgLoader, uploadLocalList, checkoutSections, rankPlaces, computeBadges, classifyScan, findNameMatch, isTap, reuseRows, nextLinger, settleDelay, MAX_WAIT_MS, checkerEmoji, GRACE_MS, TICK_TTL, TICK_MAX } from '../public/flows.js';
 import { createStore, localAdapter, userKey } from '../public/store.js';
 import { createSim, createClock } from '../public/sim.js';
 import { STRINGS } from '../public/i18n.js';
@@ -380,4 +380,20 @@ test('nextLinger: a further check restarts the wait of rows already lingering', 
   assert.equal(s2.get('b'), 4000);
   assert.equal(nextLinger(s2, mk(true, true), mk(true, true), 7000).size, 2);
   assert.equal(nextLinger(s2, mk(true, true), mk(true, true), 8000).size, 0);
+});
+
+test('nextLinger: the restarts stop after MAX_WAIT_MS, so a long burst still settles', () => {
+  const mk = n => Object.fromEntries(Array.from({ length: 6 }, (_, k) => ['r' + k, { id: 'r' + k, checked: k < n }]));
+  let l = new Map(), prev = mk(0);
+  for (let k = 1; k <= 5; k++) { const now = k * 3000; l = nextLinger(l, prev, mk(k), now); prev = mk(k); }
+  // the first row was checked at 3000 and last restarted at 9000 (age < 12000); at 15000 it is capped and expires 4 s after 12000
+  assert.ok(l.has('r4'));
+  l = nextLinger(l, prev, mk(6), 18000);
+  assert.ok(!l.has('r0'), 'the oldest row has dropped out');
+  assert.ok(l.has('r5'));
+});
+
+test('settleDelay: restart the checkout timer inside the burst, keep the running one after MAX_WAIT_MS', () => {
+  assert.equal(settleDelay(0, 1000), GRACE_MS);
+  assert.equal(settleDelay(0, MAX_WAIT_MS), null);
 });

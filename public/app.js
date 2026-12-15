@@ -6,10 +6,10 @@ import { saveSnapshot, loadSnapshot, dropSnapshot, sanitize } from './cache.js';
 import { IS_DEV, NS } from './env.js';
 import { BUILD } from './version.js';
 import { loadVg, similarNames } from './vg.js';
-import { toast, hideToast, ask, asking, dismissKeyboard, loadScript, copyText } from './ui.js';
+import { toast, hideToast, ask, asking, dismissKeyboard, loadScript, copyText, captureRows, playRows } from './ui.js';
 import { createCamera, productName } from './scan.js';
 import { t, applyStatic } from './i18n.js';
-import { shouldShowAndroidInstall, shouldShowInstallHint, shouldShowBrowserHint, sanitizeHintSeen, addHintSeen, tooLongNumber, resetPlan, packTicks, sanitizeTicks, pruneTicks, sanitizeHistory, recordHistory, historyMatches, HISTORY_KEY, createVgLoader, uploadLocalList, checkoutSections, rankPlaces, computeBadges, classifyScan, findNameMatch, isTap, reuseRows, nextLinger, checkerEmoji, GRACE_MS } from './flows.js';
+import { shouldShowAndroidInstall, shouldShowInstallHint, shouldShowBrowserHint, sanitizeHintSeen, addHintSeen, tooLongNumber, resetPlan, packTicks, sanitizeTicks, pruneTicks, sanitizeHistory, recordHistory, historyMatches, HISTORY_KEY, createVgLoader, uploadLocalList, checkoutSections, rankPlaces, computeBadges, classifyScan, findNameMatch, isTap, reuseRows, nextLinger, settleDelay, checkerEmoji, GRACE_MS } from './flows.js';
 import { planMove, planDrop, sortOpen } from './order.js';
 import { ORDER, OTHER, aisleOf, groupByAisle, sanitizeOverrides, withChoice, guessAisle } from './aisles.js';
 import { initDialogs, shortName, menuIndex, visibleFocusables } from './a11y.js';
@@ -269,7 +269,9 @@ function render() {
   const refocus = focusedKey();
   const all = Object.values(state.items);
   // Items that were just checked off stay in place for a few seconds (see nextLinger); a cached or first snapshot sets no baseline
+  const wasLinger = linger;
   linger = nextLinger(linger, stale || lingerCode !== code ? null : lingerPrev, state.items, Date.now());
+  const settling = [...wasLinger.keys()].some(id => !linger.has(id)); // rows leave the open list now: let them glide
   lingerPrev = stale ? null : state.items; lingerCode = code;
   clearTimeout(lingerTimer);
   if (linger.size) lingerTimer = setTimeout(render, GRACE_MS + 50 - Math.max(...[...linger.values()].map(v => Date.now() - v)));
@@ -280,6 +282,7 @@ function render() {
   const done = all.filter(i => i.checked && !linger.has(i.id)).sort((a, b) => (b.checkedAt || 0) - (a.checkedAt || 0)); // most recently checked off first
   rowsLater = rowFieldFocused() || dragging || interacting;
   if (!rowsLater) {
+    const before = settling ? captureRows() : null;
     const stuckNow = first && loadingStuck && !stale && !isLocal();
     const rows = !stuckNow && open.length ? (aisleOn ? aisleGroups(open).flatMap(g => [`<h3 class="aisleHead" data-aisle="${g.aisle}">${esc(t(AISLE_NAME[g.aisle]))}</h3>`, ...g.items.map(rowHtml)]) : open.map(rowHtml)) : [];
     setRows($('#items'), rows, stuckNow ? `<div class="stuck"><p class="muted">${esc(t('connLoadingList'))}</p><button type="button" class="btn sec" id="useLocal">${esc(t('connUseLocal'))}</button></div>`
@@ -290,6 +293,7 @@ function render() {
     $('#doneCard').classList.toggle('hide', !done.length);
     $('#doneHead').textContent = t('inBasketHead', { n: done.length });
     setRows($('#doneItems'), done.map(rowHtml));
+    playRows(before);
   }
   renderDeposit(); renderCheckout();
   if (editingId) {
@@ -314,7 +318,19 @@ function render() {
 /* ---------- Checkout ---------- */
 const checkoutDone = new Set(); // rows ticked at the checkout (typed in at the till): local to this phone, kept per list for 24 h
 const tickStay = new Set(); // rows ticked just now stay in their block, shown as ticked, until GRACE_MS passed without a further tick
-let tickTimer = null;
+let tickTimer = null, tickBurst = 0;
+// While a finger is on the checkout (or it still scrolls) the ticked rows wait, like the open list does
+let checkoutTouching = false, checkoutLastTouch = 0;
+$('#checkout').addEventListener('pointerdown', () => { checkoutTouching = true; });
+for (const ev of ['pointerup', 'pointercancel']) $('#checkout').addEventListener(ev, () => { checkoutTouching = false; checkoutLastTouch = Date.now(); });
+document.addEventListener('scroll', e => { if (e.target.contains && e.target.contains($('#checkout'))) checkoutLastTouch = Date.now(); }, true);
+function settleTicks() {
+  const wait = checkoutTouching ? INTERACT_MS : INTERACT_MS - (Date.now() - checkoutLastTouch);
+  if (wait > 0) { tickTimer = setTimeout(settleTicks, wait + 20); return; }
+  tickTimer = null; tickStay.clear();
+  const refocus = focusedKey(); renderCheckout(true);
+  if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true });
+}
 const loadTicks = () => { checkoutDone.clear(); for (const k of sanitizeTicks(LS.get('checkoutTicks', null), code, Date.now())) checkoutDone.add(k); };
 const saveTicks = () => LS.set('checkoutTicks', packTicks(code, checkoutDone, Date.now()));
 const setTicks = keys => { checkoutDone.clear(); keys.forEach(k => checkoutDone.add(k)); saveTicks(); };
@@ -334,12 +350,14 @@ function checkoutRow(r) {
   const times = !r.weight && r.amount > 1 ? `<small>${esc(r.amount)} × </small>` : '';
   return `<button type="button" class="kr${r.done ? ' off' : ''}" data-checkout="${esc(r.key)}" aria-pressed="${r.done}"><span class="nm">${esc(r.title)}${mid}</span><span class="no">${times}${esc(r.no || '–')}</span></button>`;
 }
-function renderCheckout() {
+function renderCheckout(glide = false) {
+  const before = glide ? captureRows() : null;
   const s = checkoutSections(Object.values(state.items), depRows(), checkoutDone, new Set(tickStay));
   const sec = (head, rows) => rows.length ? `<div class="card ks"><h3>${head}</h3>${rows.map(checkoutRow).join('')}</div>` : '';
   // rows that are done slide down into their own block below everything else (tap again to bring one back)
   $('#checkout').innerHTML = sec(t('secItems'), s.items) + sec(t('secBakery'), s.bakery) + sec(t('secEmpties'), s.empties) + sec(t('secDone'), s.done)
     || `<p class="muted" style="text-align:center">${t('checkoutEmpty')}</p>`;
+  playRows(before);
 }
 let wakeLock = null;
 async function setWake(on) {
@@ -513,10 +531,12 @@ document.addEventListener('click', e => {
     tickStay.delete(k);
     if (checkoutDone.has(k)) checkoutDone.delete(k); // un-ticking brings the row back at once
     else {
+      if (!tickStay.size) tickBurst = Date.now();
       checkoutDone.add(k); tickStay.add(k);
-      // One shared timer, restarted by every tick: the rows only move once ticking paused for GRACE_MS, all together
-      clearTimeout(tickTimer);
-      tickTimer = setTimeout(() => { tickStay.clear(); const refocus = focusedKey(); renderCheckout(); if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true }); }, GRACE_MS);
+      // One shared timer, restarted by every tick: the rows only move once ticking paused for GRACE_MS, all together (at the
+      // latest MAX_WAIT_MS after the first tick of the burst)
+      const delay = settleDelay(tickBurst, Date.now());
+      if (delay !== null || !tickTimer) { clearTimeout(tickTimer); tickTimer = setTimeout(settleTicks, delay ?? GRACE_MS); }
     }
     saveTicks(); renderCheckout();
     if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true }); // the row moved: keyboard focus goes with it
