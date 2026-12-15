@@ -371,3 +371,13 @@ test('checkoutSections: a row ticked just now stays in its block until it stops 
   assert.deepEqual(s.done.map(r => r.key), ['a']);
   assert.equal(checkoutSections(items, [], new Set(), new Set(['a'])).items.length, 2); // not ticked: nothing lingers
 });
+
+test('nextLinger: a further check restarts the wait of rows already lingering', () => {
+  const mk = (a, b) => ({ a: { id: 'a', checked: a }, b: { id: 'b', checked: b } });
+  const s1 = nextLinger(new Map(), mk(false, false), mk(true, false), 1000);
+  const s2 = nextLinger(s1, mk(true, false), mk(true, true), 4000);
+  assert.equal(s2.get('a'), 4000);
+  assert.equal(s2.get('b'), 4000);
+  assert.equal(nextLinger(s2, mk(true, true), mk(true, true), 7000).size, 2);
+  assert.equal(nextLinger(s2, mk(true, true), mk(true, true), 8000).size, 0);
+});

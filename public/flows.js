@@ -264,13 +264,17 @@ export function checkerEmoji(key) {
 
 export function nextLinger(since, prevItems, items, now, grace = GRACE_MS) {
   const out = new Map();
+  let fresh = false;
   for (const i of Object.values(items || {})) {
     if (!i.checked) continue;
     const t0 = since && since.get(i.id);
     if (t0 !== undefined) { if (now - t0 < grace) out.set(i.id, t0); continue; }
     const was = prevItems && prevItems[i.id];
-    if (was && !was.checked) out.set(i.id, now); // seen turning checked just now
+    if (was && !was.checked) { out.set(i.id, now); fresh = true; } // seen turning checked just now
   }
+  // Settle after a quiet moment (as with debounced list updates): while checking goes on, every new check restarts the wait of
+  // the rows already waiting, so nothing moves under the finger; they all drop into the basket together.
+  if (fresh) for (const id of out.keys()) out.set(id, now);
   return out;
 }
 
