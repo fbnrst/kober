@@ -20,7 +20,7 @@ const WORDS = {
   baking: 'mehl,zucker,backpulver,natron,hefe,vanille,gelatine,sahnesteif,puddingpulver,guss,raspel,staerke,suessstoff,dattelsuesse,paniermehl',
   pasta: 'nudel,spaghetti,penne,spiralen,reis,couscous,bulgur,hirse,linse,quinoa,griess,polenta,gerste,dinkel,tortellini,gnocchi,lasagne,raviol',
   meals: 'sojaschnetzel,fertiggericht,tuetensuppe,suppe,instant',
-  canned: 'kichererbse,kichererbsen,bohnen,mais,dosen,konserve,mus,oel,essig,balsamico,sojasauce,ketchup,mayonnaise,senf,bruehe,tomatenmark,kokosmilch,hummus,pesto,oliven,kartoffelpueree,sauerkraut,passierte,sosse,sauce,zwergensauce',
+  canned: 'kichererbse,kichererbsen,bohnen,mais,dosen,konserve,mus,oel,essig,balsamico,sojasauce,ketchup,mayonnaise,senf,bruehe,tomatenmark,pizzatomate,pizzatomaten,dosentomate,dosentomaten,schaeltomate,schaeltomaten,passata,passiert,polpa,sugo,kokosmilch,hummus,pesto,oliven,kartoffelpueree,sauerkraut,passierte,sosse,sauce,zwergensauce',
   spices: 'salz,kuemmel,pfeffer,zimt,curry,kurkuma,muskat,gewuerz,pulver,lorbeer,nelke,wacholder,hefeflocken',
   coffee: 'tee,kaffee,kaffeebohnen,espresso,kakao',
   snacks: 'nuss,nuesse,mandel,cashew,erdnuss,sonnenblumenkerne,kuerbiskerne,leinsamen,chiasamen,sesam,pinienkern,pistazie,studentenfutter,rosinen,datteln,trockenfruechte,trockenobst,cranberr,schokolade,gummibaer,chips,salzstangen,riegel,popcorn,bonbon,lakritz,marzipan,nougat,cracker,reiswaffel,keks',
@@ -31,7 +31,9 @@ const WORDS = {
 // "TK" or "Tiefkühl..." anywhere in the title decides on its own (Erbsen TK is frozen, not produce)
 // Words that count only as a whole word (the short ones would hit inside other words) and cans that decide on their own
 const EXACT = new Set(['tk', 'ei', 'eier', 'eis', 'dose', 'glas', 'gin', 'deo', 'mais', 'mate']);
-const PHRASES = [[' h milch', 'dairy'], ['rote bete', 'produce'], ['rote beete', 'produce'], ['hafer barista', 'dairy'], ['ruehrei', 'dairy'], ['spiegelei', 'dairy']];
+const PHRASES = [[' h milch', 'dairy'], ['rote bete', 'produce'], ['rote beete', 'produce'], ['hafer barista', 'dairy'], ['ruehrei', 'dairy'], ['spiegelei', 'dairy'],
+  // Tomatoes prepared like this come in a can; the words alone (gehackt, geschält) say nothing about the shelf
+  ...['tomaten gehackt', 'gehackte tomaten', 'tomaten geschaelt', 'geschaelte tomaten', 'tomaten stueckig', 'stueckige tomaten'].map(p => [p, 'canned'])];
 const CANNED = new Set(['dose', 'glas']);
 // Spellings that only differ by a diacritic: é in Chicorée, ñ and so on
 const fold = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
